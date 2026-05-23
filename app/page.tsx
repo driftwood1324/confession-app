@@ -18,6 +18,8 @@ export default function Home() {
   const [lastConfession, setLastConfession] = useState<ConfessionEntry | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [justRecorded, setJustRecorded] = useState(false);
+  const [showContritionNudge, setShowContritionNudge] = useState(false);
+  const [noteText, setNoteText] = useState("");
   const [log, setLog] = useState<ConfessionEntry[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -28,12 +30,15 @@ export default function Home() {
   }, []);
 
   const handleRecord = () => {
-    const entry = recordConfession();
+    const entry = recordConfession(noteText.trim() || undefined);
     setLastConfession(entry);
     setLog(getConfessionLog());
     setShowConfirm(false);
+    setNoteText("");
     setJustRecorded(true);
+    setShowContritionNudge(true);
     setTimeout(() => setJustRecorded(false), 3000);
+    setTimeout(() => setShowContritionNudge(false), 8000);
   };
 
   const timeSince = mounted && lastConfession ? formatTimeSince(lastConfession.timestamp) : null;
@@ -264,9 +269,48 @@ export default function Home() {
             >
               Record today&apos;s confession?
             </p>
+            <div style={{ marginBottom: "14px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "11px",
+                  color: "var(--muted)",
+                  fontFamily: "var(--font-inter)",
+                  letterSpacing: "0.04em",
+                  textTransform: "uppercase",
+                  marginBottom: "8px",
+                  textAlign: "left",
+                }}
+              >
+                Add a note (optional)
+              </label>
+              <textarea
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="e.g. Pride, impatience with Olivia..."
+                rows={3}
+                style={{
+                  width: "100%",
+                  backgroundColor: "var(--navy-950)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  borderRadius: "10px",
+                  padding: "10px 12px",
+                  fontSize: "14px",
+                  color: "var(--text-primary)",
+                  fontFamily: "var(--font-inter)",
+                  resize: "none",
+                  outline: "none",
+                  boxSizing: "border-box",
+                  lineHeight: "1.5",
+                  transition: "border-color 0.15s ease",
+                }}
+                onFocus={(e) => (e.currentTarget.style.borderColor = "rgba(201,169,110,0.45)")}
+                onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)")}
+              />
+            </div>
             <div style={{ display: "flex", gap: "10px" }}>
               <button
-                onClick={() => setShowConfirm(false)}
+                onClick={() => { setShowConfirm(false); setNoteText(""); }}
                 style={{
                   flex: 1,
                   backgroundColor: "var(--navy-700)",
@@ -299,6 +343,85 @@ export default function Home() {
                 Yes, record it
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Contrition nudge card */}
+        {showContritionNudge && (
+          <div
+            style={{
+              backgroundColor: "var(--navy-800)",
+              border: "1px solid rgba(201,169,110,0.3)",
+              borderRadius: "16px",
+              padding: "18px 20px",
+              marginBottom: "12px",
+              position: "relative",
+            }}
+          >
+            <button
+              onClick={() => setShowContritionNudge(false)}
+              style={{
+                position: "absolute",
+                top: "10px",
+                right: "12px",
+                backgroundColor: "transparent",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--muted)",
+                fontSize: "16px",
+                lineHeight: 1,
+                padding: "4px",
+              }}
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                marginBottom: "12px",
+              }}
+            >
+              <Check size={14} color="var(--gold-400)" />
+              <span
+                style={{
+                  fontSize: "13px",
+                  color: "var(--gold-300)",
+                  fontFamily: "var(--font-inter)",
+                  fontWeight: 500,
+                }}
+              >
+                Recorded — grace received
+              </span>
+            </div>
+            <Link
+              href="/contrition"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                backgroundColor: "rgba(201,169,110,0.08)",
+                border: "1px solid rgba(201,169,110,0.2)",
+                borderRadius: "12px",
+                padding: "14px 16px",
+                textDecoration: "none",
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "16px",
+                  fontWeight: 600,
+                  color: "var(--gold-300)",
+                  fontStyle: "italic",
+                }}
+              >
+                Pray the Act of Contrition
+              </span>
+              <ChevronRight size={18} color="var(--gold-400)" />
+            </Link>
           </div>
         )}
 
@@ -361,9 +484,27 @@ export default function Home() {
                     opacity: i === 0 ? 1 : 0.7,
                   }}
                 >
-                  <span style={{ fontSize: "14px", color: "var(--text-secondary)", fontFamily: "var(--font-inter)" }}>
-                    {formatShortDate(entry.timestamp)}
-                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: "14px", color: "var(--text-secondary)", fontFamily: "var(--font-inter)" }}>
+                      {formatShortDate(entry.timestamp)}
+                    </span>
+                    {entry.note && (
+                      <p
+                        style={{
+                          fontSize: "12px",
+                          color: "var(--muted)",
+                          fontFamily: "var(--font-inter)",
+                          margin: "3px 0 0",
+                          overflow: "hidden",
+                          whiteSpace: "nowrap",
+                          textOverflow: "ellipsis",
+                          fontStyle: "italic",
+                        }}
+                      >
+                        {entry.note}
+                      </p>
+                    )}
+                  </div>
                   {i === 0 && (
                     <span
                       style={{
@@ -376,6 +517,7 @@ export default function Home() {
                         fontWeight: 600,
                         letterSpacing: "0.05em",
                         textTransform: "uppercase",
+                        flexShrink: 0,
                       }}
                     >
                       Most recent
